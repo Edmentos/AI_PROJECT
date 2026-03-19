@@ -363,7 +363,15 @@ def plot_equity_curve(trade_df, output_dir):
     logger.info("Saved equity curve to %s", plot_file)
 
 
-def plot_sample_predictions(predictions, metadata, ticker_data, output_dir, num_samples=3):
+def downsample_series(x, y, max_points):
+    """Downsample a time series to at most max_points points."""
+    if max_points <= 0 or len(x) <= max_points:
+        return x, y
+    idx = np.linspace(0, len(x) - 1, max_points).astype(int)
+    return x[idx], y[idx]
+
+
+def plot_sample_predictions(predictions, metadata, ticker_data, output_dir, num_samples=3, max_plot_points=5000):
     """Plot sample price charts with buy/sell prediction markers."""
     logger.info("Generating %d sample prediction charts...", num_samples)
 
@@ -380,8 +388,11 @@ def plot_sample_predictions(predictions, metadata, ticker_data, output_dir, num_
         ticker_preds = [predictions[i] for i in ticker_indices]
         ticker_times = [metadata[i]["timestamp"] for i in ticker_indices]
 
+        # Downsample for plotting speed (keeps responsiveness with huge tickers)
+        plot_x, plot_y = downsample_series(df["DateTime"].to_numpy(), df["Close"].to_numpy(), max_plot_points)
+
         plt.figure(figsize=(14, 7))
-        plt.plot(df["DateTime"], df["Close"], linewidth=1, alpha=0.7, label="Close Price")
+        plt.plot(plot_x, plot_y, linewidth=1, alpha=0.7, label="Close Price")
 
         for time_stamp, pred in zip(ticker_times, ticker_preds):
             price_row = df[df["DateTime"] == time_stamp]
@@ -436,7 +447,14 @@ def main(cli_args):
 
     plot_equity_curve(trade_df, cli_args.output_dir)
 
-    plot_sample_predictions(y_pred, metadata, ticker_data, cli_args.output_dir, cli_args.num_samples)
+    plot_sample_predictions(
+        y_pred,
+        metadata,
+        ticker_data,
+        cli_args.output_dir,
+        cli_args.num_samples,
+        cli_args.max_plot_points,
+    )
 
     if model_metadata:
         logger.info("Training device from metadata: %s", model_metadata.get("device_type", "unknown"))
@@ -468,6 +486,12 @@ if __name__ == "__main__":
         type=int,
         default=3,
         help="Number of sample charts to generate",
+    )
+    parser.add_argument(
+        "--max_plot_points",
+        type=int,
+        default=5000,
+        help="Maximum data points to plot per chart (speeds up plotting)",
     )
     parser.add_argument(
         "--prediction_threshold",

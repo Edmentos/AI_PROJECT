@@ -11,6 +11,7 @@ LightGBM Model Training:
 import argparse
 import json
 import logging
+import subprocess
 import time
 from pathlib import Path
 
@@ -34,7 +35,6 @@ def setup_environment(cli_args):
     logger.info("LIGHTGBM TRAINING SETUP")
     logger.info("%s", "=" * 80)
     logger.info("LightGBM version: %s", lgb.__version__)
-    logger.info("Requested device: %s", "gpu")
 
     if cli_args.seed is not None:
         np.random.seed(cli_args.seed)
@@ -44,6 +44,15 @@ def setup_environment(cli_args):
         logger.info("CPU fallback: ENABLED")
     else:
         logger.info("CPU fallback: DISABLED (GPU is required)")
+
+    # Log GPU status (if available)
+    try:
+        smi = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"]
+        ).decode("utf-8").strip()
+        logger.info("nvidia-smi: %s", smi)
+    except Exception:
+        logger.info("nvidia-smi not available or failed; GPU status not shown")
 
     logger.info("%s\\n", "=" * 80)
 
@@ -146,10 +155,14 @@ def build_lgb_params(cli_args, device_type):
         "num_threads": cli_args.num_threads,
         "device_type": device_type,
         "max_bin": cli_args.max_bin,
+        "tree_learner": cli_args.tree_learner,
+        "gpu_platform_id": cli_args.gpu_platform_id,
+        "gpu_device_id": cli_args.gpu_device_id,
+        "force_col_wise": cli_args.force_col_wise,
     }
 
     if device_type == "gpu":
-        params["gpu_use_dp"] = False
+        params["gpu_use_dp"] = cli_args.gpu_use_dp
 
     return params
 
@@ -185,29 +198,43 @@ def train_lightgbm(X_train, y_train, X_val, y_val, train_weights, cli_args):
         model = _run_train("gpu")
         used_device = "gpu"
     except LightGBMError as exc:
-        if not cli_args.allow_cpu_fallback:
-            raise RuntimeError(
-                "LightGBM GPU training failed. Install/build LightGBM with GPU support "
-                "or rerun with --allow_cpu_fallback."
-            ) from exc
+        logger.warning("GPU training failed (first attempt). Reason: %s", exc)
 
-        logger.warning("GPU training failed, falling back to CPU. Reason: %s", exc)
-        evals_result = {}
-        callbacks = [
-            lgb.early_stopping(stopping_rounds=cli_args.patience, verbose=True),
-            lgb.log_evaluation(period=cli_args.log_every),
-            lgb.record_evaluation(evals_result),
-        ]
-        params = build_lgb_params(cli_args, "cpu")
-        model = lgb.train(
-            params=params,
-            train_set=train_set,
-            num_boost_round=cli_args.epochs,
-            valid_sets=[train_set, val_set],
-            valid_names=["train", "val"],
-            callbacks=callbacks,
-        )
-        used_device = "cpu"
+        # Retry once with safer GPU settings (serial tree learner, no col-wise hist)
+        try:
+            logger.info("Retrying GPU training with safer parameters...")
+            cli_args.tree_learner = "serial"
+            cli_args.force_col_wise = False
+            cli_args.gpu_use_dp = False
+            cli_args.max_bin = min(cli_args.max_bin, 63)
+            model = _run_train("gpu")
+            used_device = "gpu"
+        except LightGBMError as exc2:
+            logger.warning("GPU training failed again. Reason: %s", exc2)
+
+            if not cli_args.allow_cpu_fallback:
+                raise RuntimeError(
+                    "LightGBM GPU training failed. Install/build LightGBM with GPU support "
+                    "or rerun with --allow_cpu_fallback."
+                ) from exc2
+
+            logger.warning("Falling back to CPU training.")
+            evals_result = {}
+            callbacks = [
+                lgb.early_stopping(stopping_rounds=cli_args.patience, verbose=True),
+                lgb.log_evaluation(period=cli_args.log_every),
+                lgb.record_evaluation(evals_result),
+            ]
+            params = build_lgb_params(cli_args, "cpu")
+            model = lgb.train(
+                params=params,
+                train_set=train_set,
+                num_boost_round=cli_args.epochs,
+                valid_sets=[train_set, val_set],
+                valid_names=["train", "val"],
+                callbacks=callbacks,
+            )
+            used_device = "cpu"
 
     elapsed = time.time() - start
     logger.info("Training time: %.2f seconds", elapsed)
@@ -352,6 +379,11 @@ if __name__ == "__main__":
     parser.add_argument("--lambda_l2", type=float, default=0.0, help="L2 regularization")
     parser.add_argument("--num_threads", type=int, default=0, help="CPU threads for preprocessing")
     parser.add_argument("--max_bin", type=int, default=63, help="Histogram bins (lower is faster on GPU)")
+    parser.add_argument("--tree_learner", type=str, default="data", choices=["serial", "data", "feature"], help="LightGBM tree learner")
+    parser.add_argument("--gpu_platform_id", type=int, default=0, help="GPU platform ID")
+    parser.add_argument("--gpu_device_id", type=int, default=0, help="GPU device ID")
+    parser.add_argument("--gpu_use_dp", action="store_true", help="Use double precision on GPU (slower)")
+    parser.add_argument("--force_col_wise", action="store_true", help="Force column-wise histogram (may improve GPU performance)")
     parser.add_argument("--log_every", type=int, default=25, help="Log eval metrics every N rounds")
     parser.add_argument(
         "--max_class_weight",
