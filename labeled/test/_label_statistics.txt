@@ -1,0 +1,16 @@
+TEST LABEL STATISTICS
+==================================================
+
+Total rows: 2672401
+Total tickers: 26
+
+Label distribution:
+  SELL (0): 1308893 (48.98%)
+  HOLD (1): 23883 (0.89%)
+  BUY (2): 1339625 (50.13%)
+
+Trailing volatility stats:
+  Mean: 0.000847
+  Std:  0.000798
+  Min:  0.000003
+  Max:  0.040626
