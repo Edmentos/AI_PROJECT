@@ -1,0 +1,16 @@
+TRAIN LABEL STATISTICS
+==================================================
+
+Total rows: 8118801
+Total tickers: 28
+
+Label distribution:
+  SELL (0): 3984867 (49.08%)
+  HOLD (1): 61373 (0.76%)
+  BUY (2): 4072561 (50.16%)
+
+Trailing volatility stats:
+  Mean: 0.000815
+  Std:  0.000714
+  Min:  0.000002
+  Max:  0.052684

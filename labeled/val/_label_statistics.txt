@@ -1,0 +1,16 @@
+VAL LABEL STATISTICS
+==================================================
+
+Total rows: 2550530
+Total tickers: 26
+
+Label distribution:
+  SELL (0): 1248827 (48.96%)
+  HOLD (1): 22698 (0.89%)
+  BUY (2): 1279005 (50.15%)
+
+Trailing volatility stats:
+  Mean: 0.000735
+  Std:  0.000701
+  Min:  0.000001
+  Max:  0.028601
