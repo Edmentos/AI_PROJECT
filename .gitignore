@@ -17,3 +17,51 @@ Thumbs.db
 
 # Optional: large logs
 *.log
+# Python env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Data and generated artifacts
+data/
+labeled/
+datasets/
+output/
+rawSP500data/        # maybe avoid committing raw data if huge
+*.log
+*.sqlite
+*.db
+
+# Keep specific output report files in git
+!/output
+!/output/reports
+!output/reports/*
+!output/reports/*.csv
+!output/reports/*.png
+!output/reports/*.json
+
+# Model checkpoints and large run files
+*.h5
+*.pkl
+*.npz
+*.pt
+*.ckpt
+*.joblib
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependency locks: optional if you manage manually
+pip-wheel-metadata/
+build/
+dist/
+*.egg-info/

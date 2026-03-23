@@ -1,0 +1,13 @@
+LIGHTGBM TRAINING REPORT
+============================================================
+Device used: gpu
+Best iteration: 171
+Training time: 121.50 seconds
+Long threshold: 0.60
+Short threshold: 0.60
+Min probability gap: 0.03
+Validation macro F1: 0.008259
+Validation total return: -0.101632
+Validation trades: 95
+Validation avg return: -0.001070
+Validation win rate: 0.442105

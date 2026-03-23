@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Trading Results Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+    th { background-color: #f4f4f4; }
+    h1, h2 { margin: 0.5rem 0; }
+    .chart { margin: 20px 0; }
+  </style>
+</head>
+<body>
+  <h1>Trading Results Summary</h1>
+
+  <h2>Metrics</h2>
+  <table>
+    <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+    <tbody>
+      {{SUMMARY_ROWS}}
+    </tbody>
+  </table>
+
+  <h2>Charts</h2>
+  <div class="chart">
+    <h3>Confusion Matrix</h3>
+    <img src="{{CONFUSION_PATH}}" alt="Confusion Matrix" style="max-width: 100%; height:auto;" />
+  </div>
+  <div class="chart">
+    <h3>Equity Curve</h3>
+    <img src="{{EQUITY_PATH}}" alt="Equity Curve" style="max-width: 100%; height:auto;" />
+  </div>
+</body>
+</html>

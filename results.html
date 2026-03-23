@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI_PROJ Trading Results Dashboard</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121a31;
+      --panel-2:#18223f;
+      --text:#eaf1ff;
+      --muted:#9fb2d9;
+      --accent:#72d6ff;
+      --accent-2:#8b5cf6;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --line:rgba(255,255,255,0.08);
+      --shadow:0 20px 50px rgba(0,0,0,0.35);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top right, rgba(114,214,255,0.16), transparent 30%),
+        radial-gradient(circle at top left, rgba(139,92,246,0.14), transparent 30%),
+        linear-gradient(180deg,#08101f 0%, #0b1020 100%);
+      min-height:100vh;
+    }
+    .wrap{
+      width:min(1400px, calc(100% - 32px));
+      margin:24px auto 40px;
+    }
+    .hero{
+      display:grid;
+      grid-template-columns:1.5fr 1fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .hero-main{
+      padding:28px;
+      position:relative;
+      overflow:hidden;
+    }
+    .hero-main::after{
+      content:"";
+      position:absolute;
+      right:-40px; top:-40px;
+      width:180px; height:180px;
+      border-radius:50%;
+      background:radial-gradient(circle, rgba(114,214,255,0.20), transparent 70%);
+      pointer-events:none;
+    }
+    .eyebrow{
+      display:inline-block;
+      padding:8px 12px;
+      border:1px solid rgba(114,214,255,0.25);
+      border-radius:999px;
+      color:var(--accent);
+      font-size:12px;
+      letter-spacing:0.12em;
+      text-transform:uppercase;
+      background:rgba(114,214,255,0.06);
+      margin-bottom:16px;
+    }
+    h1{
+      margin:0 0 10px;
+      font-size:clamp(30px,5vw,48px);
+      line-height:1.05;
+    }
+    .sub{
+      margin:0;
+      color:var(--muted);
+      font-size:16px;
+      line-height:1.6;
+      max-width:70ch;
+    }
+    .hero-side{
+      padding:22px;
+      display:grid;
+      gap:14px;
+      align-content:start;
+    }
+    .kpi-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+      margin-bottom:18px;
+    }
+    .kpi{
+      padding:18px;
+      position:relative;
+      overflow:hidden;
+    }
+    .kpi::before{
+      content:"";
+      position:absolute;
+      inset:auto auto -30px -30px;
+      width:110px; height:110px;
+      border-radius:50%;
+      background:radial-gradient(circle, rgba(114,214,255,0.12), transparent 70%);
+    }
+    .label{
+      color:var(--muted);
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.1em;
+      margin-bottom:10px;
+    }
+    .value{
+      font-size:28px;
+      font-weight:700;
+      line-height:1.1;
+      margin-bottom:6px;
+    }
+    .delta{
+      font-size:13px;
+      color:var(--muted);
+    }
+    .bad{color:var(--bad)}
+    .good{color:var(--good)}
+    .warn{color:var(--warn)}
+    .section{
+      display:grid;
+      grid-template-columns:1.2fr 1fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+    .section.full{
+      grid-template-columns:1fr;
+    }
+    .panel-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      padding:20px 22px 0;
+    }
+    .panel-head h2{
+      margin:0;
+      font-size:22px;
+    }
+    .panel-body{
+      padding:18px 22px 22px;
+    }
+    .metrics-list{
+      display:grid;
+      gap:14px;
+    }
+    .metric-row{
+      display:grid;
+      grid-template-columns:140px 1fr 70px;
+      align-items:center;
+      gap:14px;
+    }
+    .bar{
+      height:12px;
+      border-radius:999px;
+      background:rgba(255,255,255,0.07);
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.05);
+    }
+    .fill{
+      height:100%;
+      border-radius:999px;
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    .fill.green{background:linear-gradient(90deg, #34d399, #22c55e)}
+    .fill.red{background:linear-gradient(90deg, #fb7185, #ef4444)}
+    .insight{
+      padding:14px 16px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,0.03);
+      color:var(--muted);
+      line-height:1.55;
+    }
+    .img-grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:16px;
+    }
+    .img-card{
+      border:1px solid var(--line);
+      border-radius:18px;
+      overflow:hidden;
+      background:rgba(255,255,255,0.03);
+    }
+    .img-card .img-head{
+      padding:14px 16px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      color:var(--muted);
+    }
+    .img-card img{
+      width:100%;
+      display:block;
+      background:#fff;
+      max-height:560px;
+      object-fit:contain;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:14px;
+    }
+    th, td{
+      padding:12px 10px;
+      border-bottom:1px solid var(--line);
+      text-align:left;
+      vertical-align:top;
+    }
+    th{
+      color:var(--muted);
+      font-weight:600;
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+    tr:hover td{
+      background:rgba(255,255,255,0.025);
+    }
+    .pill{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      border:1px solid var(--line);
+      color:var(--text);
+      background:rgba(255,255,255,0.04);
+    }
+    .footer{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.6;
+      padding:18px 2px 0;
+    }
+    .two-col{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    .gallery{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:16px;
+    }
+    .gallery .img-card img{
+      max-height:340px;
+    }
+    code{
+      font-family:Consolas,monospace;
+      background:rgba(255,255,255,0.06);
+      border:1px solid var(--line);
+      padding:2px 6px;
+      border-radius:8px;
+    }
+    @media (max-width: 1100px){
+      .hero, .section, .two-col{grid-template-columns:1fr}
+      .kpi-grid{grid-template-columns:repeat(2,1fr)}
+      .gallery{grid-template-columns:1fr}
+    }
+    @media (max-width: 700px){
+      .wrap{width:min(100% - 16px, 1400px)}
+      .kpi-grid{grid-template-columns:1fr}
+      .metric-row{grid-template-columns:100px 1fr 55px}
+      .hero-main, .hero-side, .panel-body{padding-left:16px;padding-right:16px}
+      .panel-head{padding-left:16px;padding-right:16px}
+      h1{font-size:34px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="panel hero-main">
+        <div class="eyebrow">AI_PROJ • LGBM Intraday Results</div>
+        <h1>Trading Model Results Dashboard</h1>
+        <p class="sub">
+          A polished summary of the current LightGBM intraday trading run using pooled minute-level features.
+          This report highlights model quality, class behavior, and backtest outcomes from the files in
+          <code>output/reports</code>.
+        </p>
+      </div>
+
+      <div class="panel hero-side">
+        <div>
+          <div class="label">Model</div>
+          <div class="value">LightGBM</div>
+          <div class="delta">Device: <span class="good">GPU</span></div>
+        </div>
+        <div>
+          <div class="label">Training</div>
+          <div class="value">21.00s</div>
+          <div class="delta">Best iteration: 7</div>
+        </div>
+        <div>
+          <div class="label">Decision Threshold</div>
+          <div class="value">0.40</div>
+          <div class="delta">Val macro F1: 0.591657</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="panel kpi">
+        <div class="label">Overall Accuracy</div>
+        <div class="value">50.18%</div>
+        <div class="delta">From <code>results_summary.csv</code></div>
+      </div>
+      <div class="panel kpi">
+        <div class="label">Total Trades</div>
+        <div class="value">33,702</div>
+        <div class="delta">Backtest sample size</div>
+      </div>
+      <div class="panel kpi">
+        <div class="label">Win Rate</div>
+        <div class="value warn">29.12%</div>
+        <div class="delta">Below break-even after costs</div>
+      </div>
+      <div class="panel kpi">
+        <div class="label">Total Return</div>
+        <div class="value bad">-16.96%</div>
+        <div class="delta">Average return per trade: -0.0503%</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Classification Performance</h2>
+          <span class="pill">3-class: SELL / HOLD / BUY</span>
+        </div>
+        <div class="panel-body">
+          <div class="metrics-list">
+            <div class="metric-row">
+              <div>SELL F1</div>
+              <div class="bar"><div class="fill" style="width:50.22%"></div></div>
+              <div>0.502</div>
+            </div>
+            <div class="metric-row">
+              <div>HOLD F1</div>
+              <div class="bar"><div class="fill green" style="width:77.22%"></div></div>
+              <div>0.772</div>
+            </div>
+            <div class="metric-row">
+              <div>BUY F1</div>
+              <div class="bar"><div class="fill" style="width:49.52%"></div></div>
+              <div>0.495</div>
+            </div>
+            <div class="metric-row">
+              <div>SELL Recall</div>
+              <div class="bar"><div class="fill" style="width:50.92%"></div></div>
+              <div>0.509</div>
+            </div>
+            <div class="metric-row">
+              <div>HOLD Recall</div>
+              <div class="bar"><div class="fill green" style="width:90.97%"></div></div>
+              <div>0.910</div>
+            </div>
+            <div class="metric-row">
+              <div>BUY Recall</div>
+              <div class="bar"><div class="fill" style="width:48.66%"></div></div>
+              <div>0.487</div>
+            </div>
+          </div>
+          <div style="height:14px"></div>
+          <div class="insight">
+            The classifier is strongest on <strong>HOLD</strong>, with very high recall, but BUY and SELL remain close to coin-flip territory.
+            That can still look decent in classification terms while failing economically once trading costs are applied.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Run Summary</h2>
+          <span class="pill">Validation + Test Snapshot</span>
+        </div>
+        <div class="panel-body">
+          <table>
+            <tr><th>Metric</th><th>Value</th></tr>
+            <tr><td>Best val multi_logloss</td><td>0.710062</td></tr>
+            <tr><td>Best val multi_error</td><td>0.494327</td></tr>
+            <tr><td>Feature count</td><td>630</td></tr>
+            <tr><td>Class weights</td><td><code>{'0': 0.6784, '1': 8.0, '2': 0.6662}</code></td></tr>
+            <tr><td>Seed</td><td>42</td></tr>
+            <tr><td>Average trade return</td><td class="bad">-0.0005034</td></tr>
+            <tr><td>Trading cost per round trip</td><td>0.05%</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Backtest Interpretation</h2>
+          <span class="pill">What the numbers imply</span>
+        </div>
+        <div class="panel-body">
+          <div class="insight" style="margin-bottom:12px;">
+            The equity curve collapses steadily, which usually points to one or more of these issues:
+            signal quality too weak, overtrading, thresholding too loose, labels not aligned with tradable edges,
+            or transaction cost overwhelming a tiny raw edge.
+          </div>
+          <div class="insight" style="margin-bottom:12px;">
+            With 33,702 trades and a win rate near 29%, the strategy is paying costs far too often relative to the quality of its entries.
+            Even if the classifier is learning something, it is not yet learning something that survives live execution friction.
+          </div>
+          <div class="insight">
+            The next improvement pass should focus on fewer, higher-conviction trades:
+            probability calibration, stronger no-trade zones, expected-value filtering, and analysis by ticker/time-of-day.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Sample Trade Log</h2>
+          <span class="pill">AAL excerpt</span>
+        </div>
+        <div class="panel-body">
+          <table>
+            <tr>
+              <th>Ticker</th><th>Entry</th><th>Exit</th><th>Net Return</th><th>Reason</th><th>Cumulative</th>
+            </tr>
+            <tr><td>AAL</td><td>2024-12-30 12:01</td><td>12:03</td><td class="good">+0.0135%</td><td>sell_signal</td><td>+0.0135%</td></tr>
+            <tr><td>AAL</td><td>2024-12-30 12:04</td><td>12:07</td><td class="bad">-0.1169%</td><td>sell_signal</td><td>-0.1035%</td></tr>
+            <tr><td>AAL</td><td>2024-12-30 12:14</td><td>12:15</td><td class="bad">-0.0222%</td><td>sell_signal</td><td>-0.1256%</td></tr>
+            <tr><td>AAL</td><td>2024-12-30 12:19</td><td>12:20</td><td class="good">+0.1489%</td><td>sell_signal</td><td>+0.0231%</td></tr>
+            <tr><td>AAL</td><td>2024-12-30 12:21</td><td>12:35</td><td class="bad">-0.1636%</td><td>sell_signal</td><td>-0.1405%</td></tr>
+            <tr><td>AAL</td><td>2024-12-30 12:41</td><td>12:52</td><td class="good">+0.1776%</td><td>sell_signal</td><td>-0.0138%</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Equity Curve</h2>
+          <span class="pill">output/reports/equity_curve.png</span>
+        </div>
+        <div class="panel-body img-grid">
+          <div class="img-card">
+            <div class="img-head">
+              <span>Cumulative Return Over Trades</span>
+              <span class="bad">Final: -16.96%</span>
+            </div>
+            <img src="output/reports/equity_curve.png" alt="Equity Curve">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Confusion Matrix</h2>
+          <span class="pill">output/reports/confusion_matrix.png</span>
+        </div>
+        <div class="panel-body img-grid">
+          <div class="img-card">
+            <div class="img-head">
+              <span>Predicted vs True Labels</span>
+              <span>Accuracy: 50.18%</span>
+            </div>
+            <img src="output/reports/confusion_matrix.png" alt="Confusion Matrix">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section full">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Ticker Prediction Gallery</h2>
+          <span class="pill">Available charts from output/reports</span>
+        </div>
+        <div class="panel-body">
+          <div class="gallery">
+            <div class="img-card">
+              <div class="img-head"><span>AAL Predictions</span><span>AAL_predictions.png</span></div>
+              <img src="output/reports/AAL_predictions.png" alt="AAL Predictions">
+            </div>
+            <div class="img-card">
+              <div class="img-head"><span>ACGL Predictions</span><span>ACGL_predictions.png</span></div>
+              <img src="output/reports/ACGL_predictions.png" alt="ACGL Predictions">
+            </div>
+            <div class="img-card">
+              <div class="img-head"><span>ACN Predictions</span><span>ACN_predictions.png</span></div>
+              <img src="output/reports/ACN_predictions.png" alt="ACN Predictions">
+            </div>
+            <div class="img-card">
+              <div class="img-head"><span>AJG Predictions</span><span>AJG_predictions.png</span></div>
+              <img src="output/reports/AJG_predictions.png" alt="AJG Predictions">
+            </div>
+            <div class="img-card">
+              <div class="img-head"><span>ALK Predictions</span><span>ALK_predictions.png</span></div>
+              <img src="output/reports/ALK_predictions.png" alt="ALK Predictions">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Supports by Class</h2>
+          <span class="pill">Test distribution</span>
+        </div>
+        <div class="panel-body">
+          <div class="metrics-list">
+            <div class="metric-row">
+              <div>SELL</div>
+              <div class="bar"><div class="fill red" style="width:98.24%"></div></div>
+              <div>193,253</div>
+            </div>
+            <div class="metric-row">
+              <div>HOLD</div>
+              <div class="bar"><div class="fill green" style="width:1.95%"></div></div>
+              <div>3,843</div>
+            </div>
+            <div class="metric-row">
+              <div>BUY</div>
+              <div class="bar"><div class="fill" style="width:100%"></div></div>
+              <div>196,706</div>
+            </div>
+          </div>
+          <div style="height:14px"></div>
+          <div class="insight">
+            HOLD is a very small minority class relative to BUY and SELL. That is worth highlighting because it affects both training dynamics and how easily headline accuracy can mislead.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Recommended Next Steps</h2>
+          <span class="pill">Practical upgrades</span>
+        </div>
+        <div class="panel-body">
+          <table>
+            <tr><th>Area</th><th>Action</th></tr>
+            <tr><td>Signal filtering</td><td>Only trade when top-class probability exceeds a stronger confidence threshold.</td></tr>
+            <tr><td>Costs</td><td>Add slippage and spread sensitivity tests, not just flat commission.</td></tr>
+            <tr><td>Validation</td><td>Run walk-forward evaluation by quarter or month.</td></tr>
+            <tr><td>Features</td><td>Add volatility, time-of-day, trend, and microstructure features.</td></tr>
+            <tr><td>Backtest</td><td>Inspect returns by ticker to find which symbols damage the portfolio most.</td></tr>
+            <tr><td>Class design</td><td>Revisit label logic so trades exist only when the expected move is large enough to clear costs.</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">
+      Place this file in the root of <code>AI_PROJ</code> as <code>results.html</code>. The image paths in this page are already set up relative to that root folder, so the dashboard will load files from <code>output/reports</code> automatically.
+    </div>
+  </div>
+</body>
+</html>

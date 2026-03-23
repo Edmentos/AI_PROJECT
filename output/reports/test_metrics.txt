@@ -1,0 +1,14 @@
+TEST SET EVALUATION
+==================================================
+
+Overall Accuracy: 0.013307
+
+              precision    recall  f1-score   support
+
+        SELL       0.55      0.00      0.00    170642
+        HOLD       0.01      1.00      0.02      3616
+         BUY       0.30      0.00      0.00    126942
+
+    accuracy                           0.01    301200
+   macro avg       0.29      0.33      0.01    301200
+weighted avg       0.44      0.01      0.00    301200

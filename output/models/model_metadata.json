@@ -1,0 +1,21 @@
+{
+  "model_type": "lightgbm",
+  "device_type": "gpu",
+  "feature_count": 960,
+  "best_iteration": 171,
+  "class_weight_map": {
+    "0": 0.5914918572827673,
+    "1": 6.0,
+    "2": 0.7759726986722596
+  },
+  "long_threshold": 0.6,
+  "short_threshold": 0.6,
+  "min_gap": 0.03,
+  "validation_total_return": -0.10163210817718141,
+  "validation_num_trades": 95,
+  "validation_avg_return": -0.0010698116650229622,
+  "validation_win_rate": 0.4421052631578947,
+  "validation_macro_f1": 0.008258593512718003,
+  "training_time_seconds": 121.5006194114685,
+  "seed": 42
+}

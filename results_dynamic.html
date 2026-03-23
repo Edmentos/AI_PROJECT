@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI_PROJ Results Dashboard</title>
+  <style>
+    :root{
+      --bg:#08111f;
+      --bg2:#0d1729;
+      --panel:#101b31;
+      --text:#eef4ff;
+      --muted:#9cb0d4;
+      --line:rgba(255,255,255,.08);
+      --accent:#6ee7ff;
+      --accent2:#8b5cf6;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --shadow:0 18px 40px rgba(0,0,0,.30);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      color:var(--text);
+      font-family:Inter,Segoe UI,Arial,sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(110,231,255,.10), transparent 30%),
+        radial-gradient(circle at 100% 0%, rgba(139,92,246,.12), transparent 25%),
+        linear-gradient(180deg,var(--bg),var(--bg2));
+      min-height:100vh;
+    }
+    .wrap{width:min(1450px, calc(100% - 28px)); margin:20px auto 42px}
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .hero{display:grid; grid-template-columns:1.5fr 1fr; gap:16px; margin-bottom:16px}
+    .hero-main{padding:28px}
+    .hero-side{padding:22px; display:grid; gap:16px}
+    .eyebrow{
+      display:inline-block; padding:8px 12px; border-radius:999px;
+      border:1px solid rgba(110,231,255,.25); background:rgba(110,231,255,.06);
+      color:var(--accent); font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:14px;
+    }
+    h1{margin:0 0 10px; font-size:clamp(30px,4.6vw,48px); line-height:1.05}
+    .sub{margin:0; color:var(--muted); line-height:1.6; max-width:72ch}
+    .mini-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px}
+    .mini{padding:18px}
+    .mini .label{color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:8px}
+    .mini .value{font-size:28px; font-weight:700; margin-bottom:6px}
+    .mini .subv{font-size:13px; color:var(--muted)}
+    .good{color:var(--good)}
+    .bad{color:var(--bad)}
+    .warn{color:var(--warn)}
+    .grid-2{display:grid; grid-template-columns:1.2fr 1fr; gap:16px; margin-bottom:16px}
+    .grid-1{display:grid; grid-template-columns:1fr; gap:16px; margin-bottom:16px}
+    .grid-gallery{display:grid; grid-template-columns:repeat(2,1fr); gap:16px}
+    .head{padding:18px 20px 0; display:flex; justify-content:space-between; align-items:center; gap:16px}
+    .head h2{margin:0; font-size:22px}
+    .pill{
+      padding:7px 11px; border-radius:999px; border:1px solid var(--line);
+      background:rgba(255,255,255,.04); color:var(--muted); font-size:12px; white-space:nowrap;
+    }
+    .body{padding:18px 20px 20px}
+    .muted{color:var(--muted)}
+    .bar-list{display:grid; gap:14px}
+    .bar-row{display:grid; grid-template-columns:130px 1fr 70px; gap:12px; align-items:center}
+    .bar{
+      height:12px; border-radius:999px; border:1px solid rgba(255,255,255,.06);
+      background:rgba(255,255,255,.05); overflow:hidden;
+    }
+    .fill{height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); border-radius:999px}
+    .fill.green{background:linear-gradient(90deg, #34d399, #22c55e)}
+    .fill.red{background:linear-gradient(90deg, #f97316, #ef4444)}
+    .insight{
+      border:1px solid var(--line); background:rgba(255,255,255,.03); border-radius:16px;
+      padding:14px 15px; line-height:1.55; color:var(--muted); margin-top:12px;
+    }
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th,td{padding:11px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+    th{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .img-card{border:1px solid var(--line); border-radius:18px; overflow:hidden; background:rgba(255,255,255,.03)}
+    .img-head{
+      padding:13px 14px; border-bottom:1px solid var(--line); display:flex;
+      justify-content:space-between; gap:10px; color:var(--muted); font-size:14px;
+    }
+    .img-card img{display:block; width:100%; background:#fff; max-height:560px; object-fit:contain}
+    .ticker-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-top:12px}
+    .ticker-chip{
+      padding:12px 14px; border-radius:16px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03); text-align:center; font-weight:600;
+    }
+    code{
+      background:rgba(255,255,255,.06); border:1px solid var(--line);
+      padding:2px 6px; border-radius:8px; font-family:Consolas, monospace;
+    }
+    .footer{padding:8px 2px 0; color:var(--muted); line-height:1.6; font-size:13px}
+    @media (max-width:1150px){
+      .hero,.grid-2{grid-template-columns:1fr}
+      .mini-grid{grid-template-columns:repeat(2,1fr)}
+      .grid-gallery{grid-template-columns:1fr}
+      .ticker-grid{grid-template-columns:repeat(3,1fr)}
+    }
+    @media (max-width:700px){
+      .mini-grid{grid-template-columns:1fr}
+      .ticker-grid{grid-template-columns:repeat(2,1fr)}
+      .bar-row{grid-template-columns:100px 1fr 60px}
+      .wrap{width:min(100% - 14px, 1450px)}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="panel hero-main">
+        <div class="eyebrow">AI_PROJ • Custom Results Dashboard</div>
+        <h1 id="title">Trading Results</h1>
+        <p class="sub" id="subtitle"></p>
+        <div class="ticker-grid" id="tickerGrid"></div>
+      </div>
+      <div class="panel hero-side">
+        <div>
+          <div class="muted" style="font-size:12px; text-transform:uppercase; letter-spacing:.08em;">Model</div>
+          <div id="heroModel" style="font-size:30px; font-weight:700;">LightGBM</div>
+          <div class="muted" id="heroDevice"></div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px; text-transform:uppercase; letter-spacing:.08em;">Training</div>
+          <div id="heroTrainTime" style="font-size:30px; font-weight:700;"></div>
+          <div class="muted" id="heroBestIter"></div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px; text-transform:uppercase; letter-spacing:.08em;">Threshold / Selection</div>
+          <div id="heroThreshold" style="font-size:30px; font-weight:700;"></div>
+          <div class="muted" id="heroThresholdSub"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mini-grid" id="kpiGrid"></section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="head">
+          <h2>Classification Performance</h2>
+          <span class="pill">SELL / HOLD / BUY</span>
+        </div>
+        <div class="body">
+          <div class="bar-list" id="classificationBars"></div>
+          <div class="insight" id="classificationInsight"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head">
+          <h2>Run Summary</h2>
+          <span class="pill">Editable config-driven values</span>
+        </div>
+        <div class="body"><table><tbody id="runSummaryTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="head">
+          <h2>Backtest Interpretation</h2>
+          <span class="pill">Narrative summary</span>
+        </div>
+        <div class="body" id="insightList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="head">
+          <h2>Sample Trade Log</h2>
+          <span class="pill">Editable rows</span>
+        </div>
+        <div class="body">
+          <table>
+            <thead>
+              <tr><th>Ticker</th><th>Entry</th><th>Exit</th><th>Side</th><th>Net Return</th><th>Reason</th><th>Cumulative</th></tr>
+            </thead>
+            <tbody id="tradeTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="head">
+          <h2>Equity Curve</h2>
+          <span class="pill" id="equityPathPill"></span>
+        </div>
+        <div class="body">
+          <div class="img-card">
+            <div class="img-head"><span>Cumulative Return Over Trades</span><span id="equityCaption"></span></div>
+            <img id="equityImg" alt="Equity Curve" />
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head">
+          <h2>Confusion Matrix</h2>
+          <span class="pill" id="confusionPathPill"></span>
+        </div>
+        <div class="body">
+          <div class="img-card">
+            <div class="img-head"><span>Predicted vs True Labels</span><span id="confusionCaption"></span></div>
+            <img id="confusionImg" alt="Confusion Matrix" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-1">
+      <div class="panel">
+        <div class="head">
+          <h2>Ticker Prediction Gallery</h2>
+          <span class="pill">Set the 5 tickers in dashboardData.tickers</span>
+        </div>
+        <div class="body"><div class="grid-gallery" id="tickerGallery"></div></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="head">
+          <h2>Supports by Class</h2>
+          <span class="pill">Test distribution</span>
+        </div>
+        <div class="body">
+          <div class="bar-list" id="supportBars"></div>
+          <div class="insight" id="supportInsight"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head">
+          <h2>Recommended Next Steps</h2>
+          <span class="pill">Editable action list</span>
+        </div>
+        <div class="body"><table><thead><tr><th>Area</th><th>Action</th></tr></thead><tbody id="nextStepsTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <div class="footer">
+      Place this file in the root of <code>AI_PROJ</code>. To update it for a new run, edit only the
+      <code>dashboardData</code> object near the bottom of this file.
+    </div>
+  </div>
+
+  <script>
+    const dashboardData = {
+      title: "LightGBM Intraday Trading Results",
+      subtitle: "This dashboard accepts any 5 tickers and the latest output values. Edit the dashboardData object in results.html for each new run.",
+      model: {
+        name: "LightGBM",
+        device: "GPU",
+        trainingTime: "21.00s",
+        bestIteration: 7,
+        threshold: "0.40",
+        thresholdSub: "Validation macro F1: 0.591657"
+      },
+      tickers: ["AAL", "ACGL", "ACN", "AJG", "ALK"],
+      kpis: [
+        { label: "Overall Accuracy", value: "50.18%", sub: "From results_summary.csv" },
+        { label: "Total Trades", value: "33,702", sub: "Backtest sample size" },
+        { label: "Win Rate", value: "29.12%", sub: "Below break-even after costs", className: "warn" },
+        { label: "Total Return", value: "-16.96%", sub: "Average return per trade: -0.0503%", className: "bad" }
+      ],
+      classificationBars: [
+        { label: "SELL F1", value: 0.5022, display: "0.502", className: "" },
+        { label: "HOLD F1", value: 0.7722, display: "0.772", className: "green" },
+        { label: "BUY F1", value: 0.4952, display: "0.495", className: "" },
+        { label: "SELL Recall", value: 0.5092, display: "0.509", className: "" },
+        { label: "HOLD Recall", value: 0.9097, display: "0.910", className: "green" },
+        { label: "BUY Recall", value: 0.4866, display: "0.487", className: "" }
+      ],
+      classificationInsight:
+        "The classifier is strongest on HOLD, but BUY and SELL are still close to coin-flip territory. That can look reasonable in classification terms while still failing economically once trading costs are applied.",
+      runSummary: [
+        ["Best val multi_logloss", "0.710062"],
+        ["Best val multi_error", "0.494327"],
+        ["Feature count", "630"],
+        ["Class weights", "{'0': 0.6784, '1': 8.0, '2': 0.6662}"],
+        ["Seed", "42"],
+        ["Average trade return", "-0.0005034"],
+        ["Trading cost per round trip", "0.05%"]
+      ],
+      insights: [
+        "The equity curve collapses steadily, which usually points to weak signal quality, overtrading, labels not aligned with tradable edge, or transaction costs overwhelming a very small raw edge.",
+        "With 33,702 trades and a win rate near 29%, the strategy is paying costs far too often relative to the quality of its entries.",
+        "The next improvement pass should focus on fewer, higher-conviction trades: tighter probability filters, stronger no-trade zones, expected-value filtering, and analysis by ticker and time of day."
+      ],
+      sampleTrades: [
+        ["AAL", "2024-12-30 12:01", "12:03", "Long", "+0.0135%", "sell_signal", "+0.0135%"],
+        ["AAL", "2024-12-30 12:04", "12:07", "Long", "-0.1169%", "sell_signal", "-0.1035%"],
+        ["AAL", "2024-12-30 12:14", "12:15", "Long", "-0.0222%", "sell_signal", "-0.1256%"],
+        ["AAL", "2024-12-30 12:19", "12:20", "Long", "+0.1489%", "sell_signal", "+0.0231%"],
+        ["AAL", "2024-12-30 12:21", "12:35", "Long", "-0.1636%", "sell_signal", "-0.1405%"],
+        ["AAL", "2024-12-30 12:41", "12:52", "Long", "+0.1776%", "sell_signal", "-0.0138%"]
+      ],
+      images: {
+        equityCurve: "output/reports/equity_curve.png",
+        confusionMatrix: "output/reports/confusion_matrix.png",
+        predictionPattern: "output/reports/{ticker}_predictions.png"
+      },
+      imageCaptions: {
+        equity: "Final: -16.96%",
+        confusion: "Accuracy: 50.18%"
+      },
+      supports: [
+        { label: "SELL", display: "193,253", ratio: 0.9824, className: "red" },
+        { label: "HOLD", display: "3,843", ratio: 0.0195, className: "green" },
+        { label: "BUY", display: "196,706", ratio: 1.0, className: "" }
+      ],
+      supportInsight:
+        "HOLD is a very small minority class relative to BUY and SELL. That affects both training dynamics and how easily headline accuracy can mislead.",
+      nextSteps: [
+        ["Signal filtering", "Only trade when top-class probability exceeds a stronger confidence threshold."],
+        ["Costs", "Add slippage and spread sensitivity tests, not just flat commission."],
+        ["Validation", "Run walk-forward evaluation by quarter or month."],
+        ["Features", "Add volatility, time-of-day, trend, and microstructure features."],
+        ["Backtest", "Inspect returns by ticker to find which symbols damage the portfolio most."],
+        ["Class design", "Revisit label logic so trades exist only when the expected move is large enough to clear costs."]
+      ]
+    };
+
+    function el(tag, className, text){
+      const node = document.createElement(tag);
+      if(className) node.className = className;
+      if(text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function setText(id, value){ document.getElementById(id).textContent = value; }
+
+    function render(){
+      setText("title", dashboardData.title);
+      setText("subtitle", dashboardData.subtitle);
+      setText("heroModel", dashboardData.model.name);
+      setText("heroDevice", "Device: " + dashboardData.model.device);
+      setText("heroTrainTime", dashboardData.model.trainingTime);
+      setText("heroBestIter", "Best iteration: " + dashboardData.model.bestIteration);
+      setText("heroThreshold", dashboardData.model.threshold);
+      setText("heroThresholdSub", dashboardData.model.thresholdSub);
+
+      const tickerGrid = document.getElementById("tickerGrid");
+      dashboardData.tickers.forEach(ticker => tickerGrid.appendChild(el("div", "ticker-chip", ticker)));
+
+      const kpiGrid = document.getElementById("kpiGrid");
+      dashboardData.kpis.forEach(item => {
+        const card = el("div", "panel mini");
+        card.appendChild(el("div", "label", item.label));
+        card.appendChild(el("div", "value" + (item.className ? " " + item.className : ""), item.value));
+        card.appendChild(el("div", "subv", item.sub));
+        kpiGrid.appendChild(card);
+      });
+
+      const classBars = document.getElementById("classificationBars");
+      dashboardData.classificationBars.forEach(item => {
+        const row = el("div", "bar-row");
+        row.appendChild(el("div", "", item.label));
+        const bar = el("div", "bar");
+        const fill = el("div", "fill" + (item.className ? " " + item.className : ""));
+        fill.style.width = (item.value * 100).toFixed(2) + "%";
+        bar.appendChild(fill);
+        row.appendChild(bar);
+        row.appendChild(el("div", "", item.display));
+        classBars.appendChild(row);
+      });
+      setText("classificationInsight", dashboardData.classificationInsight);
+
+      const runSummaryTable = document.getElementById("runSummaryTable");
+      dashboardData.runSummary.forEach(([metric, value]) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", "", metric));
+        tr.appendChild(el("td", "", value));
+        runSummaryTable.appendChild(tr);
+      });
+
+      const insightList = document.getElementById("insightList");
+      dashboardData.insights.forEach(text => insightList.appendChild(el("div", "insight", text)));
+
+      const tradeTable = document.getElementById("tradeTable");
+      dashboardData.sampleTrades.forEach(rowData => {
+        const tr = document.createElement("tr");
+        rowData.forEach((val, idx) => {
+          const td = el("td", "");
+          td.textContent = val;
+          if(idx === 4){
+            if(String(val).includes("-")) td.classList.add("bad");
+            if(String(val).includes("+")) td.classList.add("good");
+          }
+          tr.appendChild(td);
+        });
+        tradeTable.appendChild(tr);
+      });
+
+      document.getElementById("equityImg").src = dashboardData.images.equityCurve;
+      document.getElementById("confusionImg").src = dashboardData.images.confusionMatrix;
+      setText("equityPathPill", dashboardData.images.equityCurve);
+      setText("confusionPathPill", dashboardData.images.confusionMatrix);
+      setText("equityCaption", dashboardData.imageCaptions.equity);
+      setText("confusionCaption", dashboardData.imageCaptions.confusion);
+
+      const tickerGallery = document.getElementById("tickerGallery");
+      dashboardData.tickers.forEach(ticker => {
+        const card = el("div", "img-card");
+        const head = el("div", "img-head");
+        head.appendChild(el("span", "", ticker + " Predictions"));
+        head.appendChild(el("span", "", dashboardData.images.predictionPattern.replace("{ticker}", ticker).split("/").pop()));
+        card.appendChild(head);
+        const img = document.createElement("img");
+        img.src = dashboardData.images.predictionPattern.replace("{ticker}", ticker);
+        img.alt = ticker + " Predictions";
+        card.appendChild(img);
+        tickerGallery.appendChild(card);
+      });
+
+      const supportBars = document.getElementById("supportBars");
+      dashboardData.supports.forEach(item => {
+        const row = el("div", "bar-row");
+        row.appendChild(el("div", "", item.label));
+        const bar = el("div", "bar");
+        const fill = el("div", "fill" + (item.className ? " " + item.className : ""));
+        fill.style.width = (item.ratio * 100).toFixed(2) + "%";
+        bar.appendChild(fill);
+        row.appendChild(bar);
+        row.appendChild(el("div", "", item.display));
+        supportBars.appendChild(row);
+      });
+      setText("supportInsight", dashboardData.supportInsight);
+
+      const nextStepsTable = document.getElementById("nextStepsTable");
+      dashboardData.nextSteps.forEach(([area, action]) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", "", area));
+        tr.appendChild(el("td", "", action));
+        nextStepsTable.appendChild(tr);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
